@@ -1,0 +1,1044 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Stock Predictor{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* GLOBAL TEXT VISIBILITY - Maximum Contrast */
+    * {
+        color: inherit;
+    }
+    
+    h1, h2, h3, h4, h5, h6 {
+        color: #ffffff !important;
+        font-weight: 900 !important;
+        text-shadow: 2px 2px 6px rgba(0,0,0,0.8);
+    }
+    
+    /* STATS CARDS - Top row metrics */
+    .stats-card {
+        background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%) !important;
+        border-radius: 15px;
+        padding: 25px;
+        box-shadow: 0 8px 25px rgba(0,0,0,0.4);
+        transition: transform 0.3s;
+        height: 100%;
+        border: 3px solid var(--accent-color);
+    }
+    
+    .stats-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 12px 35px rgba(0,0,0,0.5);
+    }
+    
+    .stats-icon {
+        font-size: 3rem;
+        margin-bottom: 15px;
+        filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.3));
+    }
+    
+    .stats-value {
+        font-size: 3rem !important;
+        font-weight: 900 !important;
+        color: #0f172a !important;
+        text-shadow: none !important;
+        line-height: 1.2;
+    }
+    
+    .stats-label {
+        color: #0f172a !important;
+        font-size: 1.2rem !important;
+        font-weight: 800 !important;
+        text-shadow: none !important;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    
+    /* PREDICTION CARD - Main gradient card */
+    .prediction-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 15px;
+        padding: 35px;
+        margin-bottom: 30px;
+        box-shadow: 0 12px 35px rgba(0,0,0,0.5);
+        border: 3px solid rgba(255,255,255,0.2);
+    }
+    
+    .prediction-card h1 {
+        color: #ffffff !important;
+        font-weight: 900 !important;
+        font-size: 3rem !important;
+        text-shadow: 3px 3px 8px rgba(0,0,0,0.6);
+    }
+    
+    .prediction-card h3, .prediction-card h4 {
+        color: #ffffff !important;
+        font-weight: 900 !important;
+        font-size: 1.5rem !important;
+        text-shadow: 2px 2px 6px rgba(0,0,0,0.5);
+    }
+    
+    .prediction-card p {
+        color: #ffffff !important;
+        font-weight: 700;
+        font-size: 1.2rem;
+        text-shadow: 1px 1px 3px rgba(0,0,0,0.5);
+    }
+    
+    /* METRIC CARDS - R2 Score, MAE, etc */
+    .metric-card {
+        background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%) !important;
+        border-radius: 12px;
+        padding: 25px;
+        text-align: center;
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
+        transition: transform 0.3s;
+        border: 3px solid rgba(94, 98, 135, 0.4);
+    }
+    
+    .metric-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 12px 35px rgba(0,0,0,0.5);
+    }
+    
+    .metric-card h5 {
+        color: #0f172a !important;
+        font-weight: 900 !important;
+        margin-bottom: 15px;
+        font-size: 1.3rem !important;
+        text-shadow: none !important;
+        text-transform: uppercase;
+    }
+    
+    .metric-card .stats-value {
+        color: #1e40af !important;
+        font-size: 2.5rem !important;
+        font-weight: 900 !important;
+        text-shadow: none !important;
+    }
+    
+    .metric-card small {
+        color: #0f172a !important;
+        font-weight: 800 !important;
+        font-size: 1rem !important;
+        text-shadow: none !important;
+        text-transform: uppercase;
+    }
+    
+    .loading-spinner {
+        display: none;
+    }
+    
+    .loading-spinner.active {
+        display: block;
+    }
+    
+    #predictionResults {
+        display: none;
+    }
+    
+    #predictionResults.active {
+        display: block;
+    }
+    
+    /* STOCK INPUT SECTION - White form area */
+    .stock-input-section {
+        background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%) !important;
+        padding: 35px;
+        border-radius: 15px;
+        margin-bottom: 30px;
+        box-shadow: 0 8px 25px rgba(0,0,0,0.4);
+        border: 3px solid var(--accent-color);
+    }
+    
+    .stock-input-section h3 {
+        color: #0f172a !important;
+        font-weight: 900 !important;
+        margin-bottom: 25px;
+        font-size: 1.8rem !important;
+        text-shadow: none !important;
+    }
+    
+    .stock-input-section .form-label {
+        color: #0f172a !important;
+        font-weight: 900 !important;
+        font-size: 1.2rem !important;
+        text-shadow: none !important;
+    }
+    
+    .stock-input-section .form-control {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border: 3px solid var(--accent-color);
+        font-weight: 700;
+        font-size: 1.1rem;
+    }
+    
+    .stock-input-section .form-control:focus {
+        background: white !important;
+        color: #0f172a !important;
+        border-color: var(--light-accent);
+    }
+    
+    .stock-input-section .form-control::placeholder {
+        color: #64748b !important;
+        font-weight: 600;
+    }
+    
+    /* MODEL COMPARISON CARDS */
+    .model-comparison-card {
+        background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%) !important;
+        border-radius: 12px;
+        padding: 20px;
+        margin-bottom: 15px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        border: 2px solid rgba(94, 98, 135, 0.3);
+    }
+    
+    .model-comparison-card strong {
+        color: #0f172a !important;
+        font-weight: 900 !important;
+        font-size: 1.2rem !important;
+        text-shadow: none !important;
+    }
+    
+    .model-comparison-card .row {
+        color: #0f172a !important;
+        font-weight: 700;
+    }
+    
+    .model-comparison-card .col-md-4,
+    .model-comparison-card .col-md-8 {
+        color: #0f172a !important;
+        font-weight: 800 !important;
+        font-size: 1.05rem;
+        text-shadow: none !important;
+    }
+    
+    /* WATCHLIST ITEMS */
+    .watchlist-item {
+        background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%) !important;
+        border-radius: 12px;
+        padding: 20px;
+        margin-bottom: 15px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        border: 2px solid rgba(94, 98, 135, 0.3);
+    }
+    
+    .watchlist-item h5 {
+        color: #0f172a !important;
+        font-weight: 900 !important;
+        text-shadow: none !important;
+    }
+    
+    .watchlist-item small {
+        color: #0f172a !important;
+        font-weight: 800 !important;
+        text-shadow: none !important;
+    }
+    
+    .watchlist-item p {
+        color: #0f172a !important;
+        font-weight: 700;
+        text-shadow: none !important;
+    }
+    
+    /* NAV PILLS - Tab buttons */
+    .nav-pills .nav-link {
+        border-radius: 10px;
+        margin-right: 10px;
+        color: #ffffff !important;
+        font-weight: 900 !important;
+        background: rgba(94, 98, 135, 0.5);
+        border: 3px solid transparent;
+        font-size: 1.2rem;
+        text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+    }
+    
+    .nav-pills .nav-link:hover {
+        background: rgba(114, 119, 160, 0.7);
+        border-color: var(--light-accent);
+    }
+    
+    .nav-pills .nav-link.active {
+        background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+        border-color: var(--light-accent);
+        color: white !important;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+    }
+    
+    /* 7-DAY FORECAST TIMELINE */
+    .prediction-timeline {
+        position: relative;
+        padding-left: 35px;
+    }
+    
+    .timeline-item {
+        position: relative;
+        padding-bottom: 25px;
+        color: #0f172a !important;
+    }
+    
+    .timeline-item strong {
+        color: #0f172a !important;
+        font-weight: 900 !important;
+        font-size: 1.3rem !important;
+        text-shadow: none !important;
+    }
+    
+    .timeline-item h5 {
+        color: #1e40af !important;
+        font-weight: 900 !important;
+        margin-top: 8px;
+        font-size: 1.8rem !important;
+        text-shadow: none !important;
+    }
+    
+    .timeline-item::before {
+        content: '';
+        position: absolute;
+        left: -25px;
+        top: 5px;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: var(--primary-color);
+        box-shadow: 0 0 0 5px rgba(94, 98, 135, 0.3);
+    }
+    
+    .timeline-item::after {
+        content: '';
+        position: absolute;
+        left: -17px;
+        top: 21px;
+        width: 3px;
+        height: calc(100% - 16px);
+        background: var(--accent-color);
+    }
+    
+    .timeline-item:last-child::after {
+        display: none;
+    }
+    
+    /* ALL CARDS - Universal card styling */
+    .card {
+        background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%) !important;
+        border: 3px solid rgba(94, 98, 135, 0.3) !important;
+        box-shadow: 0 8px 25px rgba(0,0,0,0.4) !important;
+    }
+    
+    .card .card-title {
+        color: #0f172a !important;
+        font-weight: 900 !important;
+        font-size: 1.8rem !important;
+        text-shadow: none !important;
+    }
+    
+    .card .card-body {
+        color: #0f172a !important;
+    }
+    
+    .card .card-body h3, 
+    .card .card-body h4, 
+    .card .card-body h5 {
+        color: #0f172a !important;
+        font-weight: 900 !important;
+        text-shadow: none !important;
+    }
+    
+    .card .card-body p {
+        color: #0f172a !important;
+        font-weight: 700;
+        font-size: 1.1rem;
+        text-shadow: none !important;
+    }
+    
+    .card .card-body strong {
+        color: #0f172a !important;
+        font-weight: 900 !important;
+        text-shadow: none !important;
+    }
+    
+    /* RISK ANALYSIS - Specific styling */
+    .card .card-body .row .col-6 p,
+    .card .card-body .row .col-md-6 p {
+        color: #0f172a !important;
+        font-weight: 800 !important;
+        font-size: 1.1rem;
+        text-shadow: none !important;
+    }
+    
+    .card .card-body .row .col-6 strong,
+    .card .card-body .row .col-md-6 strong {
+        color: #0f172a !important;
+        font-weight: 900 !important;
+        text-shadow: none !important;
+    }
+    
+    .card .card-body .row .col-6 h5,
+    .card .card-body .row .col-md-6 h5 {
+        color: #1e40af !important;
+        font-weight: 900 !important;
+        font-size: 1.6rem !important;
+        text-shadow: none !important;
+    }
+    
+    /* COMPANY INFO */
+    #companyName {
+        color: #0f172a !important;
+        font-weight: 900 !important;
+        font-size: 2rem !important;
+        text-shadow: none !important;
+    }
+    
+    #companySector, #companyIndustry {
+        color: #0f172a !important;
+        font-weight: 800 !important;
+        font-size: 1.2rem !important;
+        text-shadow: none !important;
+    }
+    
+    /* HISTORY TABLE */
+    .table {
+        color: #0f172a !important;
+        background: white !important;
+    }
+    
+    .table thead {
+        background: var(--primary-color) !important;
+        color: white !important;
+    }
+    
+    .table thead th {
+        color: #ffffff !important;
+        font-weight: 900 !important;
+        border: none;
+        font-size: 1.2rem !important;
+        text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+    }
+    
+    .table tbody tr {
+        background: white !important;
+    }
+    
+    .table tbody tr:hover {
+        background: rgba(114, 119, 160, 0.15) !important;
+    }
+    
+    .table tbody td {
+        color: #0f172a !important;
+        font-weight: 800 !important;
+        border-color: rgba(94, 98, 135, 0.2);
+        font-size: 1.1rem !important;
+        text-shadow: none !important;
+    }
+    
+    .table tbody td strong {
+        color: #0f172a !important;
+        font-weight: 900 !important;
+    }
+    
+    .badge {
+        font-weight: 900 !important;
+        padding: 8px 16px;
+        font-size: 1rem !important;
+    }
+    
+    /* POPULAR STOCKS SECTION */
+    .quick-ticker {
+        font-weight: 900 !important;
+        font-size: 1.2rem !important;
+        padding: 12px 20px;
+    }
+    
+    /* TEXT OVERRIDES */
+    .text-muted {
+        color: #0f172a !important;
+        font-weight: 800 !important;
+        text-shadow: none !important;
+    }
+    
+    .text-center.text-muted {
+        color: #0f172a !important;
+        font-weight: 800 !important;
+        font-size: 1.2rem !important;
+    }
+    
+    .text-success {
+        color: #059669 !important;
+        font-weight: 900 !important;
+    }
+    
+    /* LOADING SPINNER */
+    .loading-spinner p {
+        color: #ffffff !important;
+        font-weight: 900 !important;
+        font-size: 1.3rem !important;
+        text-shadow: 2px 2px 6px rgba(0,0,0,0.8);
+    }
+    
+    /* PLOTLY CHART */
+    #predictionPlot {
+        background: white !important;
+        border-radius: 12px;
+        padding: 20px;
+        box-shadow: inset 0 2px 8px rgba(0,0,0,0.1);
+    }
+    
+    /* ALL DIVS IN CARDS */
+    .card-body div {
+        color: #0f172a !important;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row mt-4">
+    <div class="col-12">
+        <h1 class="text-white fw-bold mb-4">
+            <i class="fas fa-chart-line"></i> Advanced Stock Analysis Dashboard
+        </h1>
+    </div>
+</div>
+
+<!-- Quick Stats Row -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="stats-card">
+            <div class="stats-icon text-primary"><i class="fas fa-chart-bar"></i></div>
+            <div class="stats-value" id="totalPredictions">{{ recent_predictions|length }}</div>
+            <div class="stats-label">Total Predictions</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stats-card">
+            <div class="stats-icon text-success"><i class="fas fa-star"></i></div>
+            <div class="stats-value" id="watchlistCount">{{ watchlist|length }}</div>
+            <div class="stats-label">Watchlist Items</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stats-card">
+            <div class="stats-icon text-warning"><i class="fas fa-trophy"></i></div>
+            <div class="stats-value" id="avgAccuracy">--</div>
+            <div class="stats-label">Avg Accuracy</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stats-card">
+            <div class="stats-icon text-info"><i class="fas fa-robot"></i></div>
+            <div class="stats-value" id="modelsUsed">3</div>
+            <div class="stats-label">ML Models</div>
+        </div>
+    </div>
+</div>
+
+<!-- Main Content Tabs -->
+<ul class="nav nav-pills mb-4" id="mainTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="predict-tab" data-bs-toggle="pill" data-bs-target="#predict" type="button">
+            <i class="fas fa-brain"></i> Predict Stock
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="watchlist-tab" data-bs-toggle="pill" data-bs-target="#watchlist" type="button">
+            <i class="fas fa-star"></i> Watchlist
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="compare-tab" data-bs-toggle="pill" data-bs-target="#compare" type="button">
+            <i class="fas fa-balance-scale"></i> Compare Stocks
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="history-tab" data-bs-toggle="pill" data-bs-target="#history" type="button">
+            <i class="fas fa-history"></i> History
+        </button>
+    </li>
+</ul>
+
+<div class="tab-content" id="mainTabsContent">
+    <!-- Predict Tab -->
+    <div class="tab-pane fade show active" id="predict" role="tabpanel">
+        <div class="row">
+            <div class="col-md-12">
+                <div class="stock-input-section">
+                    <h3 class="mb-4"><i class="fas fa-search"></i> Stock Price Prediction</h3>
+                    <form id="predictionForm">
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label for="ticker" class="form-label">Stock Ticker Symbol</label>
+                                <input type="text" class="form-control" id="ticker" placeholder="e.g., AAPL, TSLA" value="AAPL" required>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="days" class="form-label">Historical Data Period</label>
+                                <select class="form-control" id="days">
+                                    <option value="365">1 Year</option>
+                                    <option value="730" selected>2 Years</option>
+                                    <option value="1095">3 Years</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">&nbsp;</label>
+                                <button type="submit" class="btn btn-primary w-100 btn-lg">
+                                    <i class="fas fa-brain"></i> Analyze & Predict
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+
+                    <div class="loading-spinner text-center mt-4" id="loadingSpinner">
+                        <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <p class="mt-3 text-muted">Training multiple ML models and analyzing data...</p>
+                        <p class="text-muted">This may take 30-60 seconds</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="predictionResults">
+            <!-- Company Info Card -->
+            <div class="row mb-4">
+                <div class="col-md-12">
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col-md-6">
+                                    <h3 class="fw-bold" id="companyName">Loading...</h3>
+                                    <p class="text-muted mb-0" id="companySector">Sector: --</p>
+                                    <p class="text-muted" id="companyIndustry">Industry: --</p>
+                                </div>
+                                <div class="col-md-6 text-end">
+                                    <button class="btn btn-outline-primary" id="addToWatchlistBtn">
+                                        <i class="fas fa-star"></i> Add to Watchlist
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Prediction Card -->
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="prediction-card">
+                        <div class="row">
+                            <div class="col-md-4">
+                                <h4>Current Price</h4>
+                                <h1 class="fw-bold" id="currentPrice">$0.00</h1>
+                            </div>
+                            <div class="col-md-4">
+                                <h4>Next Day Prediction</h4>
+                                <h1 class="fw-bold" id="predictedPrice">$0.00</h1>
+                                <p class="mb-0" id="priceChange">--</p>
+                            </div>
+                            <div class="col-md-4">
+                                <h4>Best Model</h4>
+                                <h3 id="bestModel">--</h3>
+                                <p class="mb-0">Features Used: <span id="featuresUsed">--</span></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Multi-Day Predictions -->
+            <div class="row mb-4">
+                <div class="col-md-12">
+                    <div class="card">
+                        <div class="card-body">
+                            <h4 class="card-title mb-4"><i class="fas fa-calendar-alt"></i> 7-Day Forecast</h4>
+                            <div class="prediction-timeline" id="multiDayPredictions">
+                                <!-- Will be populated by JavaScript -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Metrics Row -->
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <div class="metric-card">
+                        <h5>R² Score</h5>
+                        <div class="stats-value" id="r2Score">0.00</div>
+                        <small class="text-muted">Model Accuracy</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="metric-card">
+                        <h5>MAE</h5>
+                        <div class="stats-value" id="maeScore">$0.00</div>
+                        <small class="text-muted">Avg Error</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="metric-card">
+                        <h5>Volatility</h5>
+                        <div class="stats-value" id="volatility">0%</div>
+                        <small class="text-muted">Annual</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="metric-card">
+                        <h5>Sharpe Ratio</h5>
+                        <div class="stats-value" id="sharpeRatio">0.00</div>
+                        <small class="text-muted">Risk-Adjusted Return</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Model Comparison -->
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-body">
+                            <h4 class="card-title mb-4"><i class="fas fa-robot"></i> Model Performance Comparison</h4>
+                            <div id="modelComparisonList">
+                                <!-- Will be populated by JavaScript -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-body">
+                            <h4 class="card-title mb-4"><i class="fas fa-chart-pie"></i> Risk Analysis</h4>
+                            <div class="row">
+                                <div class="col-6 mb-3">
+                                    <p class="mb-1"><strong>Max Drawdown:</strong></p>
+                                    <h5 id="maxDrawdown">0%</h5>
+                                </div>
+                                <div class="col-6 mb-3">
+                                    <p class="mb-1"><strong>vs 52W High:</strong></p>
+                                    <h5 id="vs52wHigh">0%</h5>
+                                </div>
+                                <div class="col-6 mb-3">
+                                    <p class="mb-1"><strong>vs 52W Low:</strong></p>
+                                    <h5 id="vs52wLow">0%</h5>
+                                </div>
+                                <div class="col-6 mb-3">
+                                    <p class="mb-1"><strong>Beta:</strong></p>
+                                    <h5 id="beta">0.00</h5>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Advanced Charts -->
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="card">
+                        <div class="card-body">
+                            <h4 class="card-title mb-4"><i class="fas fa-chart-area"></i> Comprehensive Analysis</h4>
+                            <div id="predictionPlot"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Popular Stocks -->
+        <div class="row mt-4">
+            <div class="col-md-12">
+                <div class="card">
+                    <div class="card-body">
+                        <h4 class="mb-3"><i class="fas fa-fire"></i> Popular Stocks</h4>
+                        <div class="row">
+                            <div class="col-md-2 mb-2">
+                                <button class="btn btn-outline-primary w-100 quick-ticker" data-ticker="AAPL">
+                                    <i class="fab fa-apple"></i> AAPL
+                                </button>
+                            </div>
+                            <div class="col-md-2 mb-2">
+                                <button class="btn btn-outline-primary w-100 quick-ticker" data-ticker="TSLA">
+                                    <i class="fas fa-car"></i> TSLA
+                                </button>
+                            </div>
+                            <div class="col-md-2 mb-2">
+                                <button class="btn btn-outline-primary w-100 quick-ticker" data-ticker="GOOGL">
+                                    <i class="fab fa-google"></i> GOOGL
+                                </button>
+                            </div>
+                            <div class="col-md-2 mb-2">
+                                <button class="btn btn-outline-primary w-100 quick-ticker" data-ticker="MSFT">
+                                    <i class="fab fa-microsoft"></i> MSFT
+                                </button>
+                            </div>
+                            <div class="col-md-2 mb-2">
+                                <button class="btn btn-outline-primary w-100 quick-ticker" data-ticker="AMZN">
+                                    <i class="fab fa-amazon"></i> AMZN
+                                </button>
+                            </div>
+                            <div class="col-md-2 mb-2">
+                                <button class="btn btn-outline-primary w-100 quick-ticker" data-ticker="NVDA">
+                                    <i class="fas fa-microchip"></i> NVDA
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Watchlist Tab -->
+    <div class="tab-pane fade" id="watchlist" role="tabpanel">
+        <div class="card">
+            <div class="card-body">
+                <h4 class="mb-4"><i class="fas fa-star"></i> My Watchlist</h4>
+                <div id="watchlistContent">
+                    {% if watchlist %}
+                        {% for item in watchlist %}
+                        <div class="watchlist-item">
+                            <div class="row align-items-center">
+                                <div class="col-md-2">
+                                    <h5 class="mb-0">{{ item.ticker }}</h5>
+                                </div>
+                                <div class="col-md-3">
+                                    <small class="text-muted">Target Price:</small>
+                                    <p class="mb-0">${{ item.target_price if item.target_price else 'N/A' }}</p>
+                                </div>
+                                <div class="col-md-5">
+                                    <small class="text-muted">Notes:</small>
+                                    <p class="mb-0">{{ item.notes if item.notes else 'No notes' }}</p>
+                                </div>
+                                <div class="col-md-2 text-end">
+                                    <button class="btn btn-sm btn-danger remove-watchlist" data-id="{{ item.id }}">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-center text-muted">Your watchlist is empty. Add stocks from the prediction tab!</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Compare Tab -->
+    <div class="tab-pane fade" id="compare" role="tabpanel">
+        <div class="card">
+            <div class="card-body">
+                <h4 class="mb-4"><i class="fas fa-balance-scale"></i> Compare Multiple Stocks</h4>
+                <p class="text-muted">Coming soon! Compare performance of multiple stocks side-by-side.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- History Tab -->
+    <div class="tab-pane fade" id="history" role="tabpanel">
+        <div class="card">
+            <div class="card-body">
+                <h4 class="mb-4"><i class="fas fa-history"></i> Prediction History</h4>
+                {% if recent_predictions %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Ticker</th>
+                                    <th>Current Price</th>
+                                    <th>Predicted</th>
+                                    <th>Model</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for pred in recent_predictions %}
+                                <tr>
+                                    <td>{{ pred.prediction_date.strftime('%Y-%m-%d %H:%M') }}</td>
+                                    <td><strong>{{ pred.ticker }}</strong></td>
+                                    <td>${{ "%.2f"|format(pred.current_price) }}</td>
+                                    <td>${{ "%.2f"|format(pred.predicted_price) }}</td>
+                                    <td><span class="badge bg-primary">{{ pred.model_used }}</span></td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="text-center text-muted">No predictions yet. Start analyzing stocks!</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+<script>
+let currentTicker = '';
+
+document.getElementById('predictionForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const ticker = document.getElementById('ticker').value.toUpperCase();
+    currentTicker = ticker;
+    const days = document.getElementById('days').value;
+    
+    document.getElementById('loadingSpinner').classList.add('active');
+    document.getElementById('predictionResults').classList.remove('active');
+    
+    try {
+        const response = await fetch('/predict', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ ticker, days })
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok) {
+            displayResults(data);
+        } else {
+            alert('Error: ' + data.error);
+        }
+    } catch (error) {
+        alert('Error: ' + error.message);
+    } finally {
+        document.getElementById('loadingSpinner').classList.remove('active');
+    }
+});
+
+function displayResults(data) {
+    // Company info
+    document.getElementById('companyName').textContent = data.company_info.name || data.ticker;
+    document.getElementById('companySector').textContent = 'Sector: ' + (data.company_info.sector || 'N/A');
+    document.getElementById('companyIndustry').textContent = 'Industry: ' + (data.company_info.industry || 'N/A');
+    
+    // Main prediction
+    document.getElementById('currentPrice').textContent = '$' + data.current_price.toFixed(2);
+    document.getElementById('predictedPrice').textContent = '$' + data.next_day_prediction.toFixed(2);
+    document.getElementById('bestModel').textContent = data.best_model;
+    document.getElementById('featuresUsed').textContent = data.features_used;
+    
+    // Price change
+    const changeIcon = data.price_change >= 0 ? 'fa-arrow-up' : 'fa-arrow-down';
+    const changeColor = data.price_change >= 0 ? 'success' : 'danger';
+    document.getElementById('priceChange').innerHTML = `
+        <i class="fas ${changeIcon}"></i> 
+        ${data.price_change >= 0 ? '+' : ''}$${data.price_change.toFixed(2)} 
+        (${data.price_change_percent >= 0 ? '+' : ''}${data.price_change_percent.toFixed(2)}%)
+    `;
+    
+    // Multi-day predictions
+    let timelineHTML = '';
+    data.multi_day_predictions.forEach(pred => {
+        timelineHTML += `
+            <div class="timeline-item">
+                <strong>Day ${pred.day}</strong> (${pred.date})<br>
+                <h5 class="text-primary">$${pred.prediction.toFixed(2)}</h5>
+            </div>
+        `;
+    });
+    document.getElementById('multiDayPredictions').innerHTML = timelineHTML;
+    
+    // Metrics
+    document.getElementById('r2Score').textContent = data.model_comparison[0].r2_score.toFixed(4);
+    document.getElementById('maeScore').textContent = '$' + data.model_comparison[0].mae.toFixed(2);
+    document.getElementById('volatility').textContent = data.risk_metrics.volatility.toFixed(2) + '%';
+    document.getElementById('sharpeRatio').textContent = data.risk_metrics.sharpe_ratio.toFixed(2);
+    
+    // Risk metrics
+    document.getElementById('maxDrawdown').textContent = data.risk_metrics.max_drawdown.toFixed(2) + '%';
+    document.getElementById('vs52wHigh').textContent = data.risk_metrics.current_vs_52w_high.toFixed(2) + '%';
+    document.getElementById('vs52wLow').textContent = data.risk_metrics.current_vs_52w_low.toFixed(2) + '%';
+    document.getElementById('beta').textContent = (data.company_info.beta || 0).toFixed(2);
+    
+    // Model comparison
+    let modelHTML = '';
+    data.model_comparison.forEach((model, idx) => {
+        modelHTML += `
+            <div class="model-comparison-card">
+                <div class="row align-items-center">
+                    <div class="col-md-4">
+                        <strong>${model.name}</strong>
+                    </div>
+                    <div class="col-md-4">
+                        R²: <strong>${model.r2_score.toFixed(4)}</strong>
+                    </div>
+                    <div class="col-md-4">
+                        Accuracy: <strong class="text-success">${model.accuracy.toFixed(2)}%</strong>
+                    </div>
+                </div>
+            </div>
+        `;
+    });
+    document.getElementById('modelComparisonList').innerHTML = modelHTML;
+    
+    // Plot
+    const plotData = JSON.parse(data.plot);
+    Plotly.newPlot('predictionPlot', plotData.data, plotData.layout);
+    
+    // Show results
+    document.getElementById('predictionResults').classList.add('active');
+    document.getElementById('predictionResults').scrollIntoView({ behavior: 'smooth' });
+}
+
+// Quick ticker buttons
+document.querySelectorAll('.quick-ticker').forEach(button => {
+    button.addEventListener('click', () => {
+        document.getElementById('ticker').value = button.dataset.ticker;
+        document.getElementById('predictionForm').dispatchEvent(new Event('submit'));
+    });
+});
+
+// Add to watchlist
+document.getElementById('addToWatchlistBtn').addEventListener('click', async () => {
+    const targetPrice = prompt('Enter target price (optional):');
+    const notes = prompt('Add notes (optional):');
+    
+    try {
+        const response = await fetch('/watchlist/add', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ 
+                ticker: currentTicker,
+                target_price: targetPrice ? parseFloat(targetPrice) : null,
+                notes: notes
+            })
+        });
+        
+        const result = await response.json();
+        if (response.ok) {
+            alert(result.message);
+            location.reload();
+        } else {
+            alert(result.error);
+        }
+    } catch (error) {
+        alert('Error: ' + error.message);
+    }
+});
+
+// Remove from watchlist
+document.querySelectorAll('.remove-watchlist').forEach(button => {
+    button.addEventListener('click', async () => {
+        if (confirm('Remove from watchlist?')) {
+            const id = button.dataset.id;
+            try {
+                const response = await fetch(`/watchlist/remove/${id}`, {
+                    method: 'DELETE'
+                });
+                if (response.ok) {
+                    location.reload();
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+    });
+});
+</script>
+{% endblock %}
